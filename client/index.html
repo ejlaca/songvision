@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Songvision — See Your Music</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:    #0a0a0f;
+    --grove:  #13131e;
+    --gold:   #c9a84c;
+    --paper:  #f0ebe0;
+    --dim:    #555;
+  }
+
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+  }
+
+  /* Ambient glows */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -20%; right: -10%;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #c9a84c0d 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid #ffffff0c;
+  }
+
+  .logo { font-family: 'Playfair Display', serif; font-size: 1.55rem; }
+  .logo em { color: var(--gold); font-style: italic; }
+  .subtitle { font-size: 0.56rem; letter-spacing: 0.24em; text-transform: uppercase; color: #444; margin-top: 2px; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 4rem 1.5rem; }
+
+  /* ── Form ── */
+  #formSection { animation: fadeUp 0.6s ease both; }
+
+  .hero { text-align: center; margin-bottom: 3.5rem; }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5.5vw, 4rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+  .hero h1 em { color: var(--gold); }
+  .hero p { font-size: 0.6rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); }
+
+  .field { margin-bottom: 1rem; position: relative; }
+  label { display: block; font-size: 0.58rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); margin-bottom: 0.5rem; }
+
+  input {
+    width: 100%;
+    background: #0f0f18;
+    border: 1px solid #ffffff10;
+    color: var(--paper);
+    padding: 1rem 1.2rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input::placeholder { color: #ffffff18; font-style: italic; }
+  input:focus { border-color: var(--gold); }
+
+  .optional { position: absolute; right: 1rem; top: 62%; font-size: 0.52rem; letter-spacing: 0.15em; text-transform: uppercase; color: #333; }
+
+  .submit-row { display: flex; justify-content: flex-end; margin-top: 0.5rem; }
+  button.primary {
+    background: var(--gold); color: var(--ink); border: none;
+    padding: 1rem 3rem; font-family: 'DM Mono', monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  button.primary:hover { opacity: 0.85; }
+  button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Error ── */
+  .error-box {
+    display: none;
+    background: #180808; border: 1px solid #c0392b44;
+    padding: 1rem 1.2rem; color: #d07070;
+    font-size: 0.72rem; line-height: 1.7; margin-bottom: 1rem;
+  }
+  .error-box.show { display: block; }
+
+  /* ── Loading ── */
+  #loadSection {
+    display: none;
+    flex-direction: column; align-items: center;
+    gap: 2rem; padding: 5rem 0;
+    animation: fadeUp 0.4s ease;
+  }
+  #loadSection.show { display: flex; }
+
+  .vinyl {
+    animation: spin 2s linear infinite;
+  }
+
+  .load-label { font-size: 0.58rem; letter-spacing: 0.24em; text-transform: uppercase; color: #444; }
+  .load-step  { font-size: 0.75rem; color: var(--gold); animation: pulse 1.6s ease infinite; }
+
+  /* ── Result ── */
+  #resultSection { display: none; animation: fadeUp 0.6s ease both; }
+  #resultSection.show { display: block; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+  @media (max-width: 600px) { .result-grid { grid-template-columns: 1fr; } }
+
+  .result-img-wrap { aspect-ratio: 1; overflow: hidden; background: #111; }
+  .result-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .result-info {
+    background: var(--grove);
+    border: 1px solid #ffffff08;
+    padding: 2.5rem;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+
+  .result-title { font-family: 'Playfair Display', serif; font-size: 1.75rem; line-height: 1.15; margin-bottom: 0.3rem; }
+  .result-meta  { color: var(--gold); font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 2rem; }
+  .result-meaning { color: #7a7060; font-size: 0.76rem; line-height: 1.9; border-left: 2px solid #c9a84c44; padding-left: 1rem; font-style: italic; }
+
+  .action-row { display: flex; gap: 0.75rem; margin-top: 2.5rem; }
+
+  button.act-primary {
+    flex: 1; padding: 0.85rem;
+    background: var(--gold); color: var(--ink); border: none;
+    font-family: 'DM Mono', monospace; font-size: 0.62rem;
+    letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+  }
+  button.act-ghost {
+    flex: 1; padding: 0.85rem;
+    background: none; color: var(--paper); border: 1px solid #ffffff15;
+    font-family: 'DM Mono', monospace; font-size: 0.62rem;
+    letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+  }
+
+  .try-again {
+    display: block; margin: 2.5rem auto 0; background: none; border: none;
+    color: #444; font-family: 'DM Mono', monospace; font-size: 0.6rem;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    cursor: pointer; text-decoration: underline; text-underline-offset: 4px;
+  }
+
+  @keyframes spin    { to { transform: rotate(360deg); } }
+  @keyframes fadeUp  { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pulse   { 0%,100% { opacity:.3; } 50% { opacity:1; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Song<em>vision</em></div>
+    <div class="subtitle">Music made visible</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Form -->
+  <div id="formSection">
+    <div class="hero">
+      <h1>What does your<br>song <em>look like?</em></h1>
+      <p>Enter a song — we'll paint it</p>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="field">
+      <label>Song Title</label>
+      <input id="songInput" type="text" placeholder="Bohemian Rhapsody" />
+    </div>
+    <div class="field">
+      <label>Artist</label>
+      <input id="artistInput" type="text" placeholder="Queen" />
+      <span class="optional">optional</span>
+    </div>
+    <div class="submit-row">
+      <button class="primary" id="submitBtn" onclick="visualize()">Visualize →</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loadSection">
+    <svg class="vinyl" viewBox="0 0 100 100" width="110" height="110">
+      <defs>
+        <radialGradient id="vg" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#2a2a35"/>
+          <stop offset="100%" stop-color="#0a0a0f"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="48" fill="url(#vg)"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#1e1e2a" stroke-width="3.5"/>
+      <circle cx="50" cy="50" r="34" fill="none" stroke="#1e1e2a" stroke-width="3.5"/>
+      <circle cx="50" cy="50" r="26" fill="none" stroke="#1e1e2a" stroke-width="3.5"/>
+      <circle cx="50" cy="50" r="18" fill="none" stroke="#1e1e2a" stroke-width="3.5"/>
+      <circle cx="50" cy="50" r="10" fill="#c9a84c" opacity="0.9"/>
+      <circle cx="50" cy="50" r="4" fill="#0a0a0f"/>
+    </svg>
+    <div style="text-align:center">
+      <div class="load-label">Tuning in...</div>
+      <div class="load-step" id="loadStep">Identifying your song</div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="resultSection">
+    <div class="result-grid">
+      <div class="result-img-wrap">
+        <img id="resultImg" src="" alt="Song visualization" />
+      </div>
+      <div class="result-info">
+        <div>
+          <div class="result-title" id="resultTitle"></div>
+          <div class="result-meta"  id="resultMeta"></div>
+          <div class="result-meaning" id="resultMeaning"></div>
+        </div>
+        <div class="action-row">
+          <button class="act-primary" onclick="downloadImg()">↓ Save Image</button>
+          <button class="act-ghost"   onclick="shareResult()">↗ Share</button>
+        </div>
+      </div>
+    </div>
+    <button class="try-again" onclick="reset()">← Try another song</button>
+  </div>
+
+</main>
+
+<script>
+  let currentImage = '';
+  let currentTitle = '';
+  let currentArtist = '';
+
+  document.getElementById('songInput').addEventListener('keydown', e => { if (e.key === 'Enter') visualize(); });
+  document.getElementById('artistInput').addEventListener('keydown', e => { if (e.key === 'Enter') visualize(); });
+
+  function show(id)  { document.getElementById(id).classList.add('show'); }
+  function hide(id)  { document.getElementById(id).classList.remove('show'); }
+  function step(msg) { document.getElementById('loadStep').textContent = msg; }
+  function showError(msg) {
+    const b = document.getElementById('errorBox');
+    b.textContent = '⚠ ' + msg;
+    b.classList.add('show');
+  }
+
+  async function visualize() {
+    const song   = document.getElementById('songInput').value.trim();
+    const artist = document.getElementById('artistInput').value.trim();
+    if (!song) { document.getElementById('songInput').focus(); return; }
+
+    document.getElementById('errorBox').classList.remove('show');
+    document.getElementById('formSection').style.display = 'none';
+    hide('resultSection');
+    show('loadSection');
+
+    try {
+      // Step 1: Get song info from Claude (via our server)
+      step('Identifying your song...');
+      const infoRes = await fetch('/api/song-info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ song, artist })
+      });
+      const info = await infoRes.json();
+      if (!infoRes.ok) throw new Error(info.error || 'Could not identify song');
+
+      // Step 2: Generate image (via our server)
+      step('Painting your song...');
+      const imgRes = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: info.imagePrompt })
+      });
+      const imgData = await imgRes.json();
+      if (!imgRes.ok) throw new Error(imgData.error || 'Image generation failed');
+
+      currentImage  = imgData.image;
+      currentTitle  = info.title;
+      currentArtist = info.artist;
+
+      document.getElementById('resultImg').src      = imgData.image;
+      document.getElementById('resultTitle').textContent   = info.title;
+      document.getElementById('resultMeta').textContent    = `${info.artist} · ${info.year} · ${info.genre}`;
+      document.getElementById('resultMeaning').textContent = info.meaning;
+
+      hide('loadSection');
+      show('resultSection');
+
+    } catch(e) {
+      hide('loadSection');
+      document.getElementById('formSection').style.display = 'block';
+      showError(e.message);
+    }
+  }
+
+  function reset() {
+    hide('resultSection');
+    document.getElementById('formSection').style.display = 'block';
+    document.getElementById('songInput').value   = '';
+    document.getElementById('artistInput').value = '';
+    document.getElementById('songInput').focus();
+  }
+
+  function downloadImg() {
+    const a = document.createElement('a');
+    a.href     = currentImage;
+    a.download = currentTitle.replace(/[^a-z0-9]/gi, '_') + '_songvision.png';
+    a.click();
+  }
+
+  async function shareResult() {
+    const text = `🎵 "${currentTitle}" by ${currentArtist} — painted by Songvision`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Songvision', text }); return; } catch {}
+    }
+    navigator.clipboard?.writeText(text)
+      .then(() => alert('Copied to clipboard!'))
+      .catch(() => alert(text));
+  }
+</script>
+</body>
+</html>
